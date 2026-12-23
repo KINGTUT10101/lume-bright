@@ -87,9 +87,11 @@ local iteratee = function(x)
   return function(z) return z[x] end
 end
 
+
 function lume.maptoscale(input, inMin, inMax, outMin, outMax) 
   return (input - inMin) * (outMax - outMin) / (inMax - inMin) + outMin
 end
+
 
 function lume.cycle(value, amount, min, max)
   if max == nil then
@@ -99,6 +101,7 @@ function lume.cycle(value, amount, min, max)
 
   return (value - min + amount) % (max - min + 1) + min
 end
+
 
 function lume.clamp(x, min, max)
   return x < min and min or (x > max and max or x)
@@ -424,14 +427,13 @@ end
 
 function lume.count(t, fn)
   local count = 0
-  local iter = getiter(t)
   if fn then
     fn = iteratee(fn)
-    for _, v in iter(t) do
+    for _, v in pairs(t) do
       if fn(v) then count = count + 1 end
     end
   else
-    for _ in iter(t) do count = count + 1 end
+    for _ in pairs(t) do count = count + 1 end
   end
   return count
 end
