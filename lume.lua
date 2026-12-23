@@ -22,7 +22,9 @@
 -- SOFTWARE.
 --
 
-local lume = { _version = "2.3.0" }
+---@class lume
+---@field _version string Library version.
+local lume = { _version = "2.4.0" }
 
 local pairs, ipairs = pairs, ipairs
 local type, assert, unpack = type, assert, unpack or table.unpack
@@ -88,11 +90,24 @@ local iteratee = function(x)
 end
 
 
-function lume.maptoscale(input, inMin, inMax, outMin, outMax) 
+---Maps a value from one numeric range to another.
+---@param input number Value to remap.
+---@param inMin number Lower bound of the input range.
+---@param inMax number Upper bound of the input range.
+---@param outMin number Lower bound of the output range.
+---@param outMax number Upper bound of the output range.
+---@return number remappedValue The value mapped to the output range.
+function lume.maptoscale(input, inMin, inMax, outMin, outMax)
   return (input - inMin) * (outMax - outMin) / (inMax - inMin) + outMin
 end
 
 
+---Cycles a value through a numeric range.
+---@param value number Current value in the range.
+---@param amount number Amount to add before wrapping.
+---@param min number Lower bound, or upper bound when max is omitted.
+---@param max? number Optional upper bound; defaults to min with a lower bound of 1.
+---@return number cycledValue Value wrapped into the inclusive range.
 function lume.cycle(value, amount, min, max)
   if max == nil then
     max = min
@@ -103,27 +118,49 @@ function lume.cycle(value, amount, min, max)
 end
 
 
+---Restricts a number to the inclusive range between min and max.
+---@param x number Number to clamp.
+---@param min number Lower bound.
+---@param max number Upper bound.
+---@return number clampedValue The bounded number.
 function lume.clamp(x, min, max)
   return x < min and min or (x > max and max or x)
 end
 
 
+---Rounds a number to the nearest integer or increment.
+---@param x number Number to round.
+---@param increment? number Optional rounding step.
+---@return number roundedValue The rounded number.
 function lume.round(x, increment)
   if increment then return lume.round(x / increment) * increment end
   return x >= 0 and math_floor(x + .5) or math_ceil(x - .5)
 end
 
 
+---Returns the sign of a number, treating zero as positive.
+---@param x number Number to inspect.
+---@return integer sign -1 for negative numbers; otherwise 1.
 function lume.sign(x)
   return x < 0 and -1 or 1
 end
 
 
+---Linearly interpolates between two numbers with a clamped amount.
+---@param a number Starting value.
+---@param b number Ending value.
+---@param amount number Interpolation amount, clamped to 0 through 1.
+---@return number value Interpolated value.
 function lume.lerp(a, b, amount)
   return a + (b - a) * lume.clamp(amount, 0, 1)
 end
 
 
+---Smoothly interpolates between two numbers using cubic easing.
+---@param a number Starting value.
+---@param b number Ending value.
+---@param amount number Interpolation amount, clamped to 0 through 1.
+---@return number value Smoothed interpolated value.
 function lume.smooth(a, b, amount)
   local t = lume.clamp(amount, 0, 1)
   local m = t * t * (3 - 2 * t)
@@ -131,11 +168,21 @@ function lume.smooth(a, b, amount)
 end
 
 
+---Maps a number to a repeating triangular range from 0 to 1.
+---@param x number Input value.
+---@return number value Ping-pong value in the range 0 through 1.
 function lume.pingpong(x)
   return 1 - math_abs(1 - x % 2)
 end
 
 
+---Calculates the distance between two points.
+---@param x1 number X coordinate of the first point.
+---@param y1 number Y coordinate of the first point.
+---@param x2 number X coordinate of the second point.
+---@param y2 number Y coordinate of the second point.
+---@param squared? boolean If true, return squared distance without a square root.
+---@return number distance Distance, or squared distance when requested.
 function lume.distance(x1, y1, x2, y2, squared)
   local dx = x1 - x2
   local dy = y1 - y2
@@ -144,16 +191,31 @@ function lume.distance(x1, y1, x2, y2, squared)
 end
 
 
+---Calculates the angle from the first point to the second point.
+---@param x1 number X coordinate of the first point.
+---@param y1 number Y coordinate of the first point.
+---@param x2 number X coordinate of the second point.
+---@param y2 number Y coordinate of the second point.
+---@return number angle Angle in radians.
 function lume.angle(x1, y1, x2, y2)
   return math_atan2(y2 - y1, x2 - x1)
 end
 
 
+---Creates a two-dimensional vector from an angle and magnitude.
+---@param angle number Direction in radians.
+---@param magnitude number Vector length.
+---@return number x Horizontal component.
+---@return number y Vertical component.
 function lume.vector(angle, magnitude)
   return math.cos(angle) * magnitude, math.sin(angle) * magnitude
 end
 
 
+---Returns a random number in the specified range, defaulting to 0 through 1.
+---@param a? number Lower bound, or upper bound when b is omitted.
+---@param b? number Optional upper bound.
+---@return number value Random number in the selected range.
 function lume.random(a, b)
   if not a then a, b = 0, 1 end
   if not b then b = 0 end
@@ -161,11 +223,19 @@ function lume.random(a, b)
 end
 
 
+---Returns a randomly selected value from an array.
+---@generic T
+---@param t T[] Array to choose from; must not be empty.
+---@return T value Selected array value.
 function lume.randomchoice(t)
   return t[math.random(#t)]
 end
 
 
+---Selects a key randomly, weighted by its associated non-negative value.
+---@generic T
+---@param t table<T, number> Map of choices to weights; weights cannot all be zero.
+---@return T choice Selected key.
 function lume.weightedchoice(t)
   local sum = 0
   for _, v in pairs(t) do
@@ -181,11 +251,18 @@ function lume.weightedchoice(t)
 end
 
 
+---Checks whether a value is a table with a non-nil first element.
+---@param x any Value to test.
+---@return boolean isArray True when x is treated as an array.
 function lume.isarray(x)
   return type(x) == "table" and x[1] ~= nil
 end
 
 
+---Appends values to a table and returns the appended values.
+---@param t table Table to append values to.
+---@param ... any Values to append in argument order.
+---@return any ... The supplied values.
 function lume.push(t, ...)
   local n = select("#", ...)
   for i = 1, n do
@@ -195,6 +272,11 @@ function lume.push(t, ...)
 end
 
 
+---Removes the first matching value from a table and returns that value.
+---@generic T
+---@param t table Table to search and modify.
+---@param x T Value to remove.
+---@return T value The requested value, whether or not it was present.
 function lume.remove(t, x)
   local iter = getiter(t)
   for i, v in iter(t) do
@@ -212,12 +294,21 @@ function lume.remove(t, x)
 end
 
 
+---Removes all entries from a table and returns the same table.
+---@generic T: table
+---@param t T Table to empty.
+---@return T table The emptied table.
 function lume.clear(t)
   table.clear (t)
   return t
 end
 
 
+---Copies fields from source tables into a destination table.
+---@generic T: table
+---@param t T Destination table to modify.
+---@param ... table|nil Source tables, applied from left to right.
+---@return T table The modified destination table.
 function lume.extend(t, ...)
   for i = 1, select("#", ...) do
     local x = select(i, ...)
@@ -231,9 +322,9 @@ function lume.extend(t, ...)
 end
 
 
---- Converts a table into a list of key/pair tuples
---- @param t table<any, any>
---- @return table<number, table>
+---Converts a table into an array of key-value pair tables.
+---@param t table<any, any> Table whose entries will be listed.
+---@return table<number, table> Array of two-element tables containing each key and value.
 function lume.listpairs(t)
   local rtn = {}
   for k, v in pairs(t) do
@@ -243,6 +334,10 @@ function lume.listpairs(t)
 end
 
 
+---Returns a shuffled copy of an array.
+---@generic T
+---@param t T[] Array to shuffle.
+---@return T[] shuffledArray Shuffled copy of the input array.
 function lume.shuffle(t)
   local rtn = {}
   for i = 1, #t do
@@ -256,6 +351,11 @@ function lume.shuffle(t)
 end
 
 
+---Returns a sorted copy of an array.
+---@generic T
+---@param t T[] Array to sort.
+---@param comp? function|string Comparator function or field name used for sorting.
+---@return T[] sortedArray Sorted copy of the input array.
 function lume.sort(t, comp)
   local rtn = lume.clone(t)
   if comp then
@@ -271,6 +371,9 @@ function lume.sort(t, comp)
 end
 
 
+---Collects values from an iterator into an array.
+---@param ... any Iterator function and its optional state and control values.
+---@return any[] values Array of values yielded by the iterator.
 function lume.array(...)
   local t = {}
   for x in ... do t[#t + 1] = x end
@@ -278,6 +381,11 @@ function lume.array(...)
 end
 
 
+---Calls a function or named method for each value in a table.
+---@param t table Table or array to iterate.
+---@param fn function|string Callback function or method name to invoke.
+---@param ... any Additional arguments passed to each callback.
+---@return table t The original table.
 function lume.each(t, fn, ...)
   local iter = getiter(t)
   if type(fn) == "string" then
@@ -289,6 +397,10 @@ function lume.each(t, fn, ...)
 end
 
 
+---Transforms each value in a table and preserves its key.
+---@param t table Table or array to map.
+---@param fn function|string|table|nil Iteratees may be a function, key name, match table, or nil.
+---@return table mappedTable Table containing transformed values under the original keys.
 function lume.map(t, fn)
   fn = iteratee(fn)
   local iter = getiter(t)
@@ -298,6 +410,10 @@ function lume.map(t, fn)
 end
 
 
+---Returns true when every value matches the supplied iteratee.
+---@param t table Table or array to inspect.
+---@param fn? function|string|table Optional iteratee; defaults to each value itself.
+---@return boolean result True when all values pass.
 function lume.all(t, fn)
   fn = iteratee(fn)
   local iter = getiter(t)
@@ -308,6 +424,10 @@ function lume.all(t, fn)
 end
 
 
+---Returns true when at least one value matches the supplied iteratee.
+---@param t table Table or array to inspect.
+---@param fn? function|string|table Optional iteratee; defaults to each value itself.
+---@return boolean result True when any value passes.
 function lume.any(t, fn)
   fn = iteratee(fn)
   local iter = getiter(t)
@@ -318,6 +438,12 @@ function lume.any(t, fn)
 end
 
 
+---Reduces a table to one value by combining values from left to right.
+---@generic T
+---@param t table Table or array of values to reduce.
+---@param fn fun(accumulator: T, value: T): T Function combining the accumulator and each value.
+---@param first? T Optional initial accumulator value.
+---@return T result Reduced value.
 function lume.reduce(t, fn, first)
   local started = first ~= nil
   local acc = first
@@ -335,6 +461,10 @@ function lume.reduce(t, fn, first)
 end
 
 
+---Returns an array with duplicate values removed.
+---@generic T
+---@param t T[] Array to deduplicate.
+---@return T[] uniqueArray Array containing one copy of each value.
 function lume.unique(t)
   local rtn = {}
   for k in pairs(lume.invert(t)) do
@@ -344,6 +474,11 @@ function lume.unique(t)
 end
 
 
+---Returns values that pass an iteratee.
+---@param t table Table or array to filter.
+---@param fn? function|string|table Optional iteratee; defaults to each value itself.
+---@param retainkeys? boolean If true, preserve original keys instead of creating an array.
+---@return table filteredTable Values that pass the iteratee.
 function lume.filter(t, fn, retainkeys)
   fn = iteratee(fn)
   local iter = getiter(t)
@@ -361,6 +496,11 @@ function lume.filter(t, fn, retainkeys)
 end
 
 
+---Returns values that do not pass an iteratee.
+---@param t table Table or array to filter.
+---@param fn? function|string|table Optional iteratee; defaults to each value itself.
+---@param retainkeys? boolean If true, preserve original keys instead of creating an array.
+---@return table rejectedTable Values that fail the iteratee.
 function lume.reject(t, fn, retainkeys)
   fn = iteratee(fn)
   local iter = getiter(t)
@@ -378,6 +518,9 @@ function lume.reject(t, fn, retainkeys)
 end
 
 
+---Merges tables into a new table, with later values replacing earlier ones.
+---@param ... table Tables to merge.
+---@return table mergedTable New table containing the merged fields.
 function lume.merge(...)
   local rtn = {}
   for i = 1, select("#", ...) do
@@ -391,6 +534,10 @@ function lume.merge(...)
 end
 
 
+---Concatenates arrays into a new array.
+---@generic T
+---@param ... T[]|nil Arrays to concatenate; nil arguments are ignored.
+---@return T[] concatenatedArray New array containing the input values in order.
 function lume.concat(...)
   local rtn = {}
   for i = 1, select("#", ...) do
@@ -406,6 +553,10 @@ function lume.concat(...)
 end
 
 
+---Finds the key of the first matching value in a table.
+---@param t table Table or array to search.
+---@param value any Value to find.
+---@return any key Matching key, or nil when the value is absent.
 function lume.find(t, value)
   local iter = getiter(t)
   for k, v in iter(t) do
@@ -415,6 +566,11 @@ function lume.find(t, value)
 end
 
 
+---Returns the first value that passes an iteratee and its key.
+---@param t table Table or array to search.
+---@param fn function|string|table|nil Iteratee used to test each value.
+---@return any value First matching value, or nil when none matches.
+---@return any key Key of the matching value, or nil when none matches.
 function lume.match(t, fn)
   fn = iteratee(fn)
   local iter = getiter(t)
@@ -425,6 +581,10 @@ function lume.match(t, fn)
 end
 
 
+---Counts table entries, optionally counting only values that pass an iteratee.
+---@param t table Table or array to count.
+---@param fn? function|string|table Optional iteratee used to select values to count.
+---@return integer count Number of entries or matching values.
 function lume.count(t, fn)
   local count = 0
   if fn then
@@ -439,6 +599,12 @@ function lume.count(t, fn)
 end
 
 
+---Returns a copy of an array slice using Lua-style indices.
+---@generic T
+---@param t T[] Array to slice.
+---@param i? integer First index; negative indices count from the end.
+---@param j? integer Last index; negative indices count from the end.
+---@return T[] sliceArray Copy of the selected elements.
 function lume.slice(t, i, j)
   i = i and absindex(#t, i) or 1
   j = j and absindex(#t, j) or #t
@@ -450,18 +616,32 @@ function lume.slice(t, i, j)
 end
 
 
+---Returns the first value, or a copy of the first n values.
+---@generic T
+---@param t T[] Array to read from.
+---@param n? integer Optional number of leading values to return as an array.
+---@return T|T[]|nil value First value, selected prefix, or nil for an empty array.
 function lume.first(t, n)
   if not n then return t[1] end
   return lume.slice(t, 1, n)
 end
 
 
+---Returns the last value, or a copy of the last n values.
+---@generic T
+---@param t T[] Array to read from.
+---@param n? integer Optional number of trailing values to return as an array.
+---@return T|T[]|nil value Last value, selected suffix, or nil for an empty array.
 function lume.last(t, n)
   if not n then return t[#t] end
   return lume.slice(t, -n, -1)
 end
 
 
+---Creates a table with each input value used as a key and key as its value.
+---@generic K, V
+---@param t table<K, V> Table to invert.
+---@return table<V, K> invertedTable Table mapping original values to keys.
 function lume.invert(t)
   local rtn = {}
   for k, v in pairs(t) do rtn[v] = k end
@@ -469,6 +649,10 @@ function lume.invert(t)
 end
 
 
+---Copies selected keys and their values into a new table.
+---@param t table Table to select values from.
+---@param ... any Keys to include in the result.
+---@return table pickedTable New table containing the selected keys.
 function lume.pick(t, ...)
   local rtn = {}
   for i = 1, select("#", ...) do
@@ -479,6 +663,9 @@ function lume.pick(t, ...)
 end
 
 
+---Returns an array containing the keys of a table.
+---@param t table Table whose keys to collect.
+---@return any[] keys Array of table keys.
 function lume.keys(t)
   local rtn = {}
   local iter = getiter(t)
@@ -487,6 +674,10 @@ function lume.keys(t)
 end
 
 
+---Creates a shallow copy of a table.
+---@generic T: table
+---@param t T Table to copy.
+---@return T copy Shallow copy with the same keys and values.
 function lume.clone(t)
   local rtn = {}
   for k, v in pairs(t) do rtn[k] = v end
@@ -494,6 +685,10 @@ function lume.clone(t)
 end
 
 
+---Creates a function that prepends fixed arguments to each call.
+---@param fn function Function to wrap.
+---@param ... any Arguments to pass before arguments supplied to the wrapper.
+---@return function wrapper Function that invokes fn with the combined arguments.
 function lume.fn(fn, ...)
   assert(iscallable(fn), "expected a function as the first argument")
   local args = { ... }
@@ -504,6 +699,10 @@ function lume.fn(fn, ...)
 end
 
 
+---Creates a wrapper that invokes a function only on its first call.
+---@param fn function Function to invoke once.
+---@param ... any Arguments prepended to arguments supplied on the first call.
+---@return function wrapper Function that becomes a no-op after its first call.
 function lume.once(fn, ...)
   local f = lume.fn(fn, ...)
   local done = false
@@ -518,6 +717,9 @@ end
 local memoize_fnkey = {}
 local memoize_nil = {}
 
+---Creates a function that caches results for each set of arguments.
+---@param fn function Function whose results should be cached.
+---@return function memoized Function that returns cached results for repeated arguments.
 function lume.memoize(fn)
   local cache = {}
   return function(...)
@@ -533,6 +735,9 @@ function lume.memoize(fn)
 end
 
 
+---Creates a function that invokes each supplied function in order.
+---@param ... function|nil Functions to invoke; nil entries are skipped.
+---@return function combined Function that forwards its arguments to each function.
 function lume.combine(...)
   local n = select('#', ...)
   if n == 0 then return noop end
@@ -556,6 +761,10 @@ function lume.combine(...)
 end
 
 
+---Calls a function when it is not nil and returns its results.
+---@param fn? function Function to invoke, if present.
+---@param ... any Arguments passed to fn.
+---@return any ... Values returned by fn, or no values when fn is nil.
 function lume.call(fn, ...)
   if fn then
     return fn(...)
@@ -563,6 +772,11 @@ function lume.call(fn, ...)
 end
 
 
+---Measures a function's execution time and returns its results.
+---@param fn function Function to time.
+---@param ... any Arguments passed to fn.
+---@return number elapsed Elapsed CPU time in seconds.
+---@return any ... Values returned by fn.
 function lume.time(fn, ...)
   local start = os.clock()
   local rtn = {fn(...)}
@@ -572,6 +786,9 @@ end
 
 local lambda_cache = {}
 
+---Compiles and caches a string expression as a function.
+---@param str string Lambda expression in the form "args -> expression".
+---@return function lambda Compiled function.
 function lume.lambda(str)
   if not lambda_cache[str] then
     local args, body = str:match([[^([%w,_ ]-)%->(.-)$]])
@@ -616,16 +833,26 @@ serialize = function(x, stk)
   return serialize_map[type(x)](x, stk)
 end
 
+---Serializes a supported Lua value into Lua source text.
+---@param x any Boolean, number, string, or table to serialize.
+---@return string serialized Lua source representation of x.
 function lume.serialize(x)
   return serialize(x)
 end
 
 
+---Evaluates serialized Lua source and returns the resulting value.
+---@param str string Lua source string to evaluate; do not use untrusted input.
+---@return any value Value produced by the source string.
 function lume.deserialize(str)
   return lume.dostring("return " .. str)
 end
 
 
+---Splits a string into words or by a literal separator.
+---@param str string String to split.
+---@param sep? string Optional literal separator; consecutive separators create empty fields.
+---@return string[] parts Array of resulting substrings.
 function lume.split(str, sep)
   if not sep then
     return lume.array(str:gmatch("([%S]+)"))
@@ -637,6 +864,10 @@ function lume.split(str, sep)
 end
 
 
+---Trims whitespace or specified characters from both ends of a string.
+---@param str string String to trim.
+---@param chars? string Optional set of literal characters to trim instead of whitespace.
+---@return string trimmed Trimmed string.
 function lume.trim(str, chars)
   if not chars then return str:match("^[%s]*(.-)[%s]*$") end
   chars = patternescape(chars)
@@ -644,6 +875,10 @@ function lume.trim(str, chars)
 end
 
 
+---Wraps text into lines using a character limit or a custom line predicate.
+---@param str string Text to wrap.
+---@param limit? integer|fun(line: string): boolean Maximum line width or predicate indicating a line is too long.
+---@return string wrapped Text with line breaks inserted.
 function lume.wordwrap(str, limit)
   limit = limit or 72
   local check
@@ -676,6 +911,10 @@ function lume.wordwrap(str, limit)
 end
 
 
+---Replaces brace-delimited placeholders with values from a table.
+---@param str string Format string containing placeholders.
+---@param vars? table Values indexed by placeholder names or numeric keys.
+---@return string formatted String with placeholders replaced.
 function lume.format(str, vars)
   if not vars then return str end
   local f = function(x)
@@ -685,6 +924,9 @@ function lume.format(str, vars)
 end
 
 
+---Prints the caller's source location followed by the supplied values.
+---@param ... any Values to display.
+---@return nil No values are returned.
 function lume.trace(...)
   local info = debug.getinfo(2, "Sl")
   local t = { info.short_src .. ":" .. info.currentline .. ":" }
@@ -699,11 +941,16 @@ function lume.trace(...)
 end
 
 
+---Loads and executes a Lua source string.
+---@param str string Lua source code to execute.
+---@return any ... Values returned by the executed chunk.
 function lume.dostring(str)
   return assert((loadstring or load)(str))()
 end
 
 
+---Generates a random version 4 UUID string.
+---@return string uuid UUID in canonical hyphenated form.
 function lume.uuid()
   local fn = function(x)
     local r = math.random(16) - 1
@@ -714,6 +961,10 @@ function lume.uuid()
 end
 
 
+---Reloads a required module while updating existing tables in place.
+---@param modname string Name used to require the module.
+---@return table|nil oldModule Previously loaded module, or nil if loading failed.
+---@return string|nil errorMessage Error message when reloading fails.
 function lume.hotswap(modname)
   local oldglobal = lume.clone(_G)
   local updated = {}
@@ -758,11 +1009,24 @@ local ripairs_iter = function(t, i)
   end
 end
 
+---Returns an iterator that traverses an array from last to first.
+---@generic T
+---@param t T[] Array to iterate in reverse.
+---@return fun(t: T[], i: integer): integer, T iterator Reverse iterator function.
+---@return T[] state Iterator state, equal to t.
+---@return integer initialControl Initial iterator control value.
 function lume.ripairs(t)
   return ripairs_iter, t, (#t + 1)
 end
 
 
+---Parses a hex or CSS-style RGB(A) color string into channels.
+---@param str string Color in #RRGGBB, rgb(), or rgba() form.
+---@param mul? number Multiplier applied to each returned channel; defaults to 1.
+---@return number red Red channel.
+---@return number green Green channel.
+---@return number blue Blue channel.
+---@return number alpha Alpha channel.
 function lume.color(str, mul)
   mul = mul or 1
   local r, g, b, a
@@ -784,7 +1048,10 @@ function lume.color(str, mul)
   return r * mul, g * mul, b * mul, a * mul
 end
 
-function lume.rgbKeyed (tbl)
+---Converts an array-style RGB(A) table to keyed channels.
+---@param tbl number[] Channels in red, green, blue, and optional alpha order.
+---@return {r: number, g: number, b: number, a: number|nil} color Channels keyed by r, g, b, and optional a.
+function lume.rgbKeyed(tbl)
   return {
     r = tbl[1],
     g = tbl[2],
@@ -793,7 +1060,10 @@ function lume.rgbKeyed (tbl)
   }
 end
 
-function lume.rgbScaledToInt (tbl)
+---Scales normalized RGB(A) channels to 0-255 integers.
+---@param tbl number[] Normalized channels in red, green, blue, and optional alpha order.
+---@return integer[] channels Scaled channel values; alpha is nil when omitted.
+function lume.rgbScaledToInt(tbl)
   local r = math.floor(tbl[1] * 255)
   local g = math.floor(tbl[2] * 255)
   local b = math.floor(tbl[3] * 255)
@@ -806,7 +1076,10 @@ function lume.rgbScaledToInt (tbl)
   return {r, g, b, a}
 end
 
-function lume.rgbToYIQ (tbl)
+---Converts normalized RGB channels to a luminance value.
+---@param tbl number[] Normalized red, green, and blue channels.
+---@return number luminance Weighted Y luminance value.
+function lume.rgbToYIQ(tbl)
   local r = tbl[1]
   local g = tbl[2]
   local b = tbl[3]
@@ -816,7 +1089,10 @@ function lume.rgbToYIQ (tbl)
   return yiq
 end
 
-function lume.rgbBinaryContrast (tbl)
+---Returns black or white RGB(A) based on perceived luminance.
+---@param tbl number[] Normalized RGB color used to choose contrast.
+---@return number[] color Opaque black for light input or opaque white for dark input.
+function lume.rgbBinaryContrast(tbl)
   local yiq = lume.rgbToYIQ (tbl)
 
   if yiq >= 0.5 then
@@ -826,7 +1102,10 @@ function lume.rgbBinaryContrast (tbl)
   end
 end
 
-function lume.rgbToInverse (tbl)
+---Returns the inverse of normalized RGB channels.
+---@param tbl number[] Normalized channels in red, green, blue, and optional alpha order.
+---@return number[] color Inverted RGB channels with the original alpha preserved.
+function lume.rgbToInverse(tbl)
   local r = tbl[1]
   local g = tbl[2]
   local b = tbl[3]
@@ -835,7 +1114,12 @@ function lume.rgbToInverse (tbl)
   return {1 - r, 1 - g, 1 - b, a}
 end
 
-function lume.req (v, errMsg)
+---Asserts that a value is non-nil, then returns it.
+---@generic T
+---@param v T|nil Value required by the caller.
+---@param errMsg? string Assertion message used when v is nil.
+---@return T value The non-nil input value.
+function lume.req(v, errMsg)
   assert (v ~= nil, errMsg or "Missing value")
 
   return v
@@ -851,6 +1135,10 @@ chain_mt.__index = lume.map(lume.filter(lume, iscallable, true),
   end)
 chain_mt.__index.result = function(x) return x._value end
 
+---Wraps a value for chaining lume functions.
+---@generic T
+---@param value T Initial value to pass through the chain.
+---@return table chain Chain object; call result() to retrieve its current value.
 function lume.chain(value)
   return setmetatable({ _value = value }, chain_mt)
 end

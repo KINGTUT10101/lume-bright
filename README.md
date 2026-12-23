@@ -33,6 +33,15 @@ Scales `x` from one range to another.
 lume.maptoscale(0.75, 0, 1, -100, 100) -- Returns 50.0
 ```
 
+#### lume.cycle(value, amount, min [, max])
+Moves `value` by `amount` within an inclusive range. If `max` is omitted,
+`min` is used as the range's upper bound and the lower bound is `1`.
+```lua
+lume.cycle(3, 1, 1, 4) -- Returns 4
+lume.cycle(4, 1, 1, 4) -- Returns 1
+lume.cycle(3, 1, 4)    -- Returns 4
+```
+
 #### lume.sign(x)
 Returns `1` if `x` is 0 or above, returns `-1` when `x` is negative.
 
@@ -115,6 +124,14 @@ Nils all the values in the table `t`, this renders the table empty. Returns
 ```lua
 local t = { 1, 2, 3 }
 lume.clear(t) -- `t` becomes {}
+```
+
+#### lume.listpairs(t)
+Converts `t` into an array of `{ key, value }` pairs. Iteration order follows
+`pairs()`.
+```lua
+lume.listpairs({ cat = 10, dog = 20 })
+-- Returns { { "cat", 10 }, { "dog", 20 } } in either key order
 ```
 
 #### lume.extend(t, ...)
@@ -446,6 +463,48 @@ lume.color("#ff0000")               -- Returns 1, 0, 0, 1
 lume.color("rgba(255, 0, 255, .5)") -- Returns 1, 0, 1, .5
 lume.color("#00ffff", 256)          -- Returns 0, 256, 256, 256
 lume.color("rgb(255, 0, 0)", 256)   -- Returns 256, 0, 0, 256
+```
+
+#### lume.rgbKeyed(tbl)
+Converts an array-style `RGB(A)` table to a table keyed by `r`, `g`, `b`, and
+optionally `a`.
+```lua
+lume.rgbKeyed({ 1, 0.5, 0, 0.25 })
+-- Returns { r = 1, g = 0.5, b = 0, a = 0.25 }
+```
+
+#### lume.rgbScaledToInt(tbl)
+Converts normalized RGB(A) channels to integer channels in the 0-255 range.
+```lua
+lume.rgbScaledToInt({ 1, 0.5, 0, 0.25 })
+-- Returns { 255, 127, 0, 63 }
+```
+
+#### lume.rgbToYIQ(tbl)
+Returns the Y luminance value for normalized RGB channels.
+```lua
+lume.rgbToYIQ({ 1, 0, 0 }) -- Returns 0.299
+```
+
+#### lume.rgbBinaryContrast(tbl)
+Returns `{ 0, 0, 0, 1 }` for black text or `{ 1, 1, 1, 1 }` for white text
+based on the luminance of a normalized RGB color.
+```lua
+lume.rgbBinaryContrast({ 0, 0, 0 }) -- Returns { 1, 1, 1, 1 }
+```
+
+#### lume.rgbToInverse(tbl)
+Returns the inverse of normalized RGB(A) channels. Alpha is preserved.
+```lua
+lume.rgbToInverse({ 0.25, 0.5, 0.75, 1 })
+-- Returns { 0.75, 0.5, 0.25, 1 }
+```
+
+#### lume.req(value [, errMsg])
+Returns `value` if it is not `nil`; otherwise raises an assertion with
+`errMsg`, or `"Missing value"` if no message is supplied.
+```lua
+local value = lume.req(config.username, "username is required")
 ```
 
 #### lume.chain(value)
