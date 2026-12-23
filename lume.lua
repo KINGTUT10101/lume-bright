@@ -33,6 +33,16 @@ local math_atan2 = math.atan2 or math.atan
 local math_sqrt = math.sqrt
 local math_abs = math.abs
 
+local ok = pcall(require, "table.clear")
+if not ok then
+    table.clear = function(t)
+        for k in next, t do
+            rawset(t, k, nil)
+        end
+    end
+end
+
+
 local noop = function()
 end
 
@@ -77,7 +87,18 @@ local iteratee = function(x)
   return function(z) return z[x] end
 end
 
+function lume.maptoscale(input, inMin, inMax, outMin, outMax) 
+  return (input - inMin) * (outMax - outMin) / (inMax - inMin) + outMin
+end
 
+function lume.cycle(value, amount, min, max)
+  if max == nil then
+    max = min
+    min = 1
+  end
+
+  return (value - min + amount) % (max - min + 1) + min
+end
 
 function lume.clamp(x, min, max)
   return x < min and min or (x > max and max or x)
@@ -87,11 +108,6 @@ end
 function lume.round(x, increment)
   if increment then return lume.round(x / increment) * increment end
   return x >= 0 and math_floor(x + .5) or math_ceil(x - .5)
-end
-
-
-function lume.maptoscale (x, inMin, inMax, outMin, outMax)
-  return (x - inMin) * (outMax - outMin) / (inMax - inMin) + outMin
 end
 
 
@@ -194,10 +210,7 @@ end
 
 
 function lume.clear(t)
-  local iter = getiter(t)
-  for k in iter(t) do
-    t[k] = nil
-  end
+  table.clear (t)
   return t
 end
 
@@ -212,6 +225,18 @@ function lume.extend(t, ...)
     end
   end
   return t
+end
+
+
+--- Converts a table into a list of key/pair tuples
+--- @param t table<any, any>
+--- @return table<number, table>
+function lume.listpairs(t)
+  local rtn = {}
+  for k, v in pairs(t) do
+    rtn[#rtn + 1] = {k, v}
+  end
+  return rtn
 end
 
 
@@ -406,9 +431,6 @@ function lume.count(t, fn)
       if fn(v) then count = count + 1 end
     end
   else
-    if lume.isarray(t) then
-      return #t
-    end
     for _ in iter(t) do count = count + 1 end
   end
   return count
@@ -760,6 +782,62 @@ function lume.color(str, mul)
   return r * mul, g * mul, b * mul, a * mul
 end
 
+function lume.rgbKeyed (tbl)
+  return {
+    r = tbl[1],
+    g = tbl[2],
+    b = tbl[3],
+    a = tbl[4],
+  }
+end
+
+function lume.rgbScaledToInt (tbl)
+  local r = math.floor(tbl[1] * 255)
+  local g = math.floor(tbl[2] * 255)
+  local b = math.floor(tbl[3] * 255)
+  local a = nil
+
+  if tbl[4] ~= nil then
+    a = math.floor(tbl[4] * 255)
+  end
+
+  return {r, g, b, a}
+end
+
+function lume.rgbToYIQ (tbl)
+  local r = tbl[1]
+  local g = tbl[2]
+  local b = tbl[3]
+
+  local yiq = r * 0.299 + g * 0.587 + b * 0.114
+
+  return yiq
+end
+
+function lume.rgbBinaryContrast (tbl)
+  local yiq = lume.rgbToYIQ (tbl)
+
+  if yiq >= 0.5 then
+    return {0, 0, 0, 1}
+  else
+    return {1, 1, 1, 1}
+  end
+end
+
+function lume.rgbToInverse (tbl)
+  local r = tbl[1]
+  local g = tbl[2]
+  local b = tbl[3]
+  local a = tbl[4]
+
+  return {1 - r, 1 - g, 1 - b, a}
+end
+
+function lume.req (v, errMsg)
+  assert (v ~= nil, errMsg or "Missing value")
+
+  return v
+end
 
 local chain_mt = {}
 chain_mt.__index = lume.map(lume.filter(lume, iscallable, true),
