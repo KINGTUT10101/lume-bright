@@ -1,4 +1,4 @@
-# Lume
+# Lume-Bright
 
 A collection of functions for Lua, geared towards game development.
 
